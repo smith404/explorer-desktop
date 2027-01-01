@@ -19,11 +19,11 @@ import { parts, Tours } from './tours';
       @if (outline(); as box) { <div class="outline" [style.left.px]="box.left" [style.top.px]="box.top" [style.width.px]="box.width" [style.height.px]="box.height"></div> }
       <section class="bar" aria-label="Tour builder">
         @if (draft(); as stop) {
-          <form (ngSubmit)="add(stop)">
+          <form (ngSubmit)="add()">
             <strong>Stop {{ recording.stops.length + 1 }}</strong>&ngsp;<span class="muted">{{ stop.target ? 'about “' + stop.target.replaceAll('-', ' ') + '”' : 'with no part of the page' }}</span>
-            <app-rich-text [compact]="true" label="What to say" [value]="stop.text" (changed)="draft.set({ ...stop, text: $event })" />
+            <app-rich-text [compact]="true" label="What to say" [value]="stop.text" (changed)="edit({ text: $event })" />
             <div class="row">
-              <mat-form-field class="spacer"><mat-label>Heading</mat-label><input matInput name="title" maxlength="100" [ngModel]="stop.title" (ngModelChange)="draft.set({ ...stop, title: $event })" /></mat-form-field>
+              <mat-form-field class="spacer"><mat-label>Heading</mat-label><input matInput name="title" maxlength="100" [ngModel]="stop.title" (ngModelChange)="edit({ title: $event })" /></mat-form-field>
               <button mat-button type="button" (click)="draft.set(undefined)">Cancel</button>
               <button mat-flat-button type="submit" [disabled]="!stop.text">Add stop</button>
             </div>
@@ -99,8 +99,14 @@ export class TourRecorder {
     this.picking.update((p) => !p);
   }
 
-  protected add(stop: Stop): void {
-    if (stop.text) {
+  /** Builds on the latest text, because two changes can come before the page is drawn again. */
+  protected edit(part: Partial<Stop>): void {
+    this.draft.update((stop) => stop && { ...stop, ...part });
+  }
+
+  protected add(): void {
+    const stop = this.draft();
+    if (stop?.text) {
       this.tours.add(stop);
       this.draft.set(undefined);
       this.outline.set(undefined);

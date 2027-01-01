@@ -125,6 +125,10 @@ describe('guided tours', () => {
         return found;
       });
       area?.editor?.commands.insertContent(text);
+      // The heading is typed before the page has been drawn again.
+      const heading = root.querySelector('input[name="title"]') as HTMLInputElement;
+      heading.value = `About ${text}`;
+      heading.dispatchEvent(new Event('input'));
       await fixture.whenStable();
       await click('Add stop');
     };
@@ -155,7 +159,7 @@ describe('guided tours', () => {
     await editor.whenStable();
     button(page, 'Try it').click();
     await vi.waitFor(() => expect(tours.playing()).toMatchObject({ back: '/content/w/edit' }));
-    expect(saveContent.mock.lastCall?.[2].tour).toMatchObject({ automatic: true, stops: [{ target: 'part', page: '/', text: '<p>A part</p>' }, { target: 'nav-runs' }] });
+    expect(saveContent.mock.lastCall?.[2].tour).toMatchObject({ automatic: true, stops: [{ target: 'part', page: '/', title: 'About A part', text: '<p>A part</p>' }, { target: 'nav-runs' }] });
     tours.end(false);
   });
 

@@ -15,12 +15,12 @@ updates:
     directories: [/api, /functions, /dax-function, /script-runner, /local]
     schedule: { interval: weekly }
     groups: { images: { patterns: ['*'] } }
-    # Java, .NET and Node stay at the versions that the project is built for, and are changed by hand. The version of Java is only the last
-    # part of Maven's tag, so Maven is held back too. Security fixes of the same versions are still suggested.
+    # Java, .NET and Node stay at the versions that the project is built for, and are changed by hand. Security fixes of the same versions are
+    # still suggested. Maven is left out completely: the version of Java is only the last part of its tag, where no rule can hold it.
     ignore:
       - { dependency-name: dotnet/sdk, update-types: ['version-update:semver-major'] }
       - { dependency-name: openjdk/jdk, update-types: ['version-update:semver-major'] }
       - { dependency-name: node, update-types: ['version-update:semver-major'] }
-      - { dependency-name: maven, update-types: ['version-update:semver-major', 'version-update:semver-minor'] }
+      - { dependency-name: maven }
   - { package-ecosystem: docker-compose, directory: /, schedule: { interval: weekly }, groups: { compose: { patterns: ['*'] } } }
   - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, groups: { actions: { patterns: ['*'] } } }
