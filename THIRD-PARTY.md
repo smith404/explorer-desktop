@@ -68,7 +68,7 @@ The MIT, BSD and Apache licences ask that their notices go along with every copy
 | `com.google.code.gson:gson` | 2.14.0 | Apache-2.0 | Functions |
 | `com.google.errorprone:error_prone_annotations` | 2.18.0 | Apache-2.0 | Functions |
 | `com.google.guava:failureaccess` | 1.0.3 | Apache-2.0 | Functions |
-| `com.google.guava:guava` | 33.7.2-jre | Apache-2.0 | Functions |
+| `com.google.guava:guava` | 33.8.0-jre | Apache-2.0 | Functions |
 | `com.google.guava:listenablefuture` | 9999.0-empty-to-avoid-conflict-with-guava | Apache-2.0 | Functions |
 | `com.google.j2objc:j2objc-annotations` | 3.1 | Apache-2.0 | Functions |
 | `com.google.protobuf:protobuf-java` | 4.36.2 | BSD-3-Clause | Functions |

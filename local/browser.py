@@ -201,7 +201,8 @@ def the_keyboard_is_enough(page):
     countries.press("Enter")
     expect(page.get_by_role("searchbox", name="Search Countries")).to_be_focused()
     page.keyboard.type("ital")
-    page.get_by_role("dialog", name="Countries").get_by_role("checkbox").first.press("Space")
+    # By its name, because on a slow computer the list still shows all countries for a moment.
+    page.get_by_role("dialog", name="Countries").get_by_role("checkbox", name="Italy").press("Space")
     page.keyboard.press("Escape")
     expect(countries).to_be_focused()
     expect(countries).to_contain_text("Italy")
