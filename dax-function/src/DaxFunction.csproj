@@ -1,0 +1,31 @@
+<!-- Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AzureFunctionsVersion>v4</AzureFunctionsVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ExplorerDesktop.Dax</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
+    <PackageReference Include="Azure.Storage.Queues" Version="12.28.2" />
+    <PackageReference Include="Microsoft.AnalysisServices.AdomdClient" Version="19.120.4" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Storage.Queues" Version="5.5.6" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" Version="2.1.0" />
+    <PackageReference Include="Parquet.Net" Version="6.1.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="host.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The Functions SDK generates a project for the host's extensions, which asks for a version with known vulnerabilities. -->
+  <Target Name="PatchHostExtensions" AfterTargets="_FunctionsGenerateCommon">
+    <PropertyGroup>
+      <PatchedPackage>&lt;PackageReference Include="System.Text.Json" Version="10.0.16" /&gt;</PatchedPackage>
+      <HostExtensions>$([System.IO.File]::ReadAllText('$(ExtensionsCsProj)'))</HostExtensions>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="!$(HostExtensions.Contains('System.Text.Json'))" File="$(ExtensionsCsProj)" Overwrite="true"
+                      Lines="$(HostExtensions.Replace('&lt;/Project&gt;', '&lt;ItemGroup&gt;$(PatchedPackage)&lt;/ItemGroup&gt;&lt;/Project&gt;'))" />
+  </Target>
+</Project>

@@ -1,0 +1,11 @@
+# Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License.
+# Each entry says why it is accepted, and ends, so that someone looks at it again.
+vulnerabilities:
+  - id: CVE-2026-102554
+    paths: [azure-functions-host/workers/java/azure-functions-java-worker.jar]
+    expired_at: 2027-03-31
+    statement: Guava inside Microsoft's own Java worker, in an image that is only used on a developer's computer. Microsoft has not published an image without it yet.
+misconfigurations:
+  - id: DS-0002
+    paths: [local/Dockerfile]
+    statement: A list of tools. Nothing is built from it.

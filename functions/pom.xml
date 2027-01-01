@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>com.explorerdesktop</groupId><artifactId>explorer-desktop</artifactId><version>0.1.0-SNAPSHOT</version></parent>
+  <artifactId>functions</artifactId>
+  <properties>
+    <functionAppName>explorer-desktop-functions</functionAppName>
+  </properties>
+  <dependencies>
+    <dependency><groupId>com.explorerdesktop</groupId><artifactId>documents</artifactId></dependency>
+    <dependency><groupId>com.microsoft.azure.functions</groupId><artifactId>azure-functions-java-library</artifactId><version>${functions-library.version}</version></dependency>
+    <dependency><groupId>com.microsoft</groupId><artifactId>durabletask-azure-functions</artifactId><version>${durabletask.version}</version></dependency>
+    <dependency><groupId>com.azure</groupId><artifactId>azure-storage-queue</artifactId></dependency>
+    <dependency><groupId>com.zaxxer</groupId><artifactId>HikariCP</artifactId></dependency>
+    <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.explorerdesktop</groupId><artifactId>script-runner</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-mssqlserver</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>com.microsoft.azure</groupId><artifactId>azure-functions-maven-plugin</artifactId><version>1.42.0</version>
+        <configuration>
+          <appName>${functionAppName}</appName><resourceGroup>set-by-pipeline</resourceGroup><region>uksouth</region>
+          <allowTelemetry>false</allowTelemetry>
+          <runtime><os>linux</os><javaVersion>25</javaVersion></runtime>
+        </configuration>
+        <executions><execution><id>package-functions</id><goals><goal>package</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

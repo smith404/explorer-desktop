@@ -1,0 +1,4 @@
+Exposure[Region]:string,[Total Exposure]:decimal,'Date'[As Of]:date
+North,1720.50,2026-01-31
+South,640.25,2026-01-31
+East,2100.00,2026-01-31

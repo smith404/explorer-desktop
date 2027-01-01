@@ -1,0 +1,35 @@
+# Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License.
+spring:
+  application.name: explorer-desktop
+  datasource:
+    url: ${APP_DB_URL}
+    username: ${APP_DB_USER:}
+    password: ${APP_DB_PASSWORD:}
+  jackson.deserialization.fail-on-unknown-properties: true
+  # Definitions may leave out yes/no settings, which then mean "no".
+  jackson.deserialization.fail-on-null-for-primitives: false
+  security.oauth2.resourceserver.jwt:
+    issuer-uri: https://login.microsoftonline.com/${ENTRA_TENANT_ID:}/v2.0
+    audiences: ${ENTRA_CLIENT_ID:}
+    principal-claim-name: preferred_username
+server:
+  shutdown: graceful
+  error.include-message: never
+management.endpoints.web.exposure.include: health
+app:
+  entra:
+    tenant-id: ${ENTRA_TENANT_ID:}
+    client-id: ${ENTRA_CLIENT_ID:}
+  storage:
+    connection-string: ${AppStorage:}
+    blob-endpoint: ${STORAGE_BLOB_ENDPOINT:}
+    queue-endpoint: ${STORAGE_QUEUE_ENDPOINT:}
+  results:
+    max-sort-bytes: 1073741824
+    max-disk-bytes: 4294967296
+    pages-at-once: 2
+    files-at-once: 2
+    wait-seconds: 30
+  release:
+    second-person: ${RELEASE_SECOND_PERSON:true}
+  migrate-database: ${MIGRATE_DATABASE:true}

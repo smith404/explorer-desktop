@@ -1,0 +1,5 @@
+<!-- Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License. -->
+<Solution>
+  <Project Path="src/DaxFunction.csproj" />
+  <Project Path="test/DaxFunction.Tests.csproj" />
+</Solution>

@@ -1,0 +1,1 @@
+{"runId": "run", "stepId": "s0", "succeeded": false, "error": "The query failed", "detail": "Column 'x' was not found", "resultPath": "runs/run/s0/1-1"}

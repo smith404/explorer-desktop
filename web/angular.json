@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "projects": {
+    "web": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              { "glob": "**/*", "input": "public" },
+              { "glob": "msal-redirect-bridge.min.js", "input": "node_modules/@azure/msal-browser/lib/redirect-bridge", "output": "signed-in" }
+            ],
+            "styles": ["src/styles.scss"],
+            "inlineStyleLanguage": "scss"
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all",
+              "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": false },
+              "budgets": [{ "type": "initial", "maximumWarning": "1.2MB", "maximumError": "2MB" }]
+            },
+            "development": { "optimization": false, "sourceMap": true, "extractLicenses": false }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "web:build:development", "proxyConfig": "proxy.conf.json" }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "tsconfig.spec.json", "buildTarget": "web:build:development", "runner": "vitest", "coverageReporters": ["lcov", "text-summary"], "coverageExclude": ["src/main.ts"] }
+        }
+      }
+    }
+  },
+  "cli": { "analytics": false }
+}

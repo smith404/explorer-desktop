@@ -1,0 +1,53 @@
+# Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License.
+# Brings a version of the main branch to test, and after approval to production. Start it by hand. It deploys the files that the build of the
+# same commit has tested. docs/DEPLOY.md says what has to be set up first.
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      first:
+        description: Very first deployment. Creates everything but the server, which needs users in the database
+        type: boolean
+        default: false
+permissions: {}
+concurrency: { group: deploy }
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    # Inside the virtual network, because the function apps have no public access.
+    runs-on: ${{ vars.DEPLOY_RUNNER }}
+    environment: test
+    permissions: { id-token: write, contents: read, actions: read }
+    timeout-minutes: 90
+    steps: &steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get what the build of this commit has tested
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          run="$(gh run list --workflow build.yml --branch main --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -z "$run" ]; then echo "::error::The build of this commit has not succeeded"; exit 1; fi
+          rm -rf release
+          gh run download "$run" --name release --dir release
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: ./infra/deploy.sh
+        env:
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+          REGISTRY: ${{ vars.REGISTRY }}
+          PARAMETERS: ${{ secrets.DEPLOY_PARAMETERS }}
+          VERSION: ${{ github.sha }}
+          FIRST: ${{ inputs.first }}
+
+  production:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ${{ vars.DEPLOY_RUNNER }}
+    environment: production
+    permissions: { id-token: write, contents: read, actions: read }
+    timeout-minutes: 90
+    steps: *steps

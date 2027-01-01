@@ -1,0 +1,11 @@
+{
+  "columns": [
+    {"name": "a", "type": "STRING", "scale": 10},
+    {"name": "b", "type": "LONG", "scale": 10},
+    {"name": "c", "type": "DOUBLE", "scale": 10},
+    {"name": "d", "type": "DECIMAL", "scale": 10},
+    {"name": "e", "type": "BOOLEAN", "scale": 10},
+    {"name": "f", "type": "TIMESTAMP", "scale": 10}
+  ],
+  "parts": [{"name": "part-00000.parquet", "rows": 2, "bytes": 70}]
+}

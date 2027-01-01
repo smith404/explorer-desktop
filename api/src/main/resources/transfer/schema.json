@@ -1,0 +1,1275 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Explorer Desktop package",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "format",
+  "formatVersion",
+  "items"
+ ],
+ "properties": {
+  "$schema": {
+   "type": "string"
+  },
+  "format": {
+   "const": "explorer-desktop"
+  },
+  "formatVersion": {
+   "const": 1
+  },
+  "items": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 500,
+   "items": {
+    "$ref": "#/$defs/Item"
+   }
+  }
+ },
+ "$defs": {
+  "Item": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "id": {
+     "description": "Identifies something that exists. Keep it when editing an export. Leave it out for something new.",
+     "type": "string",
+     "format": "uuid"
+    },
+    "kind": {
+     "description": "TOOL and LIST have a definition. The others have content.",
+     "enum": [
+      "TOOL",
+      "LIST",
+      "GUIDE",
+      "ARTICLE",
+      "QUESTIONS",
+      "LINK",
+      "TOUR"
+     ]
+    },
+    "version": {
+     "description": "Version this was exported from. Keep it as it is.",
+     "type": "integer"
+    },
+    "revision": {
+     "description": "Revision this was exported from. Keep it as it is, so that an import notices changes made since.",
+     "type": "integer"
+    },
+    "name": {
+     "description": "Name of a tool or list.",
+     "type": "string",
+     "maxLength": 100
+    },
+    "description": {
+     "description": "Description of a tool or list.",
+     "type": "string",
+     "maxLength": 500
+    },
+    "definition": {
+     "$ref": "#/$defs/Definition"
+    },
+    "content": {
+     "$ref": "#/$defs/Content"
+    },
+    "images": {
+     "description": "Pictures used by content, by name. Text refers to one as image:NAME.",
+     "type": "object",
+     "propertyNames": {
+      "pattern": "^[\\w-]{1,64}$"
+     },
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^data:image/(png|jpeg|gif|webp);base64,"
+     }
+    },
+    "files": {
+     "description": "Only for a TOOL. Word and Excel templates of its DOCUMENT steps, by step id.",
+     "type": "object",
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^data:application/[a-z.-]+;base64,"
+     }
+    }
+   },
+   "if": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "TOOL",
+       "LIST"
+      ]
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "name",
+     "definition"
+    ]
+   },
+   "else": {
+    "required": [
+     "content"
+    ]
+   }
+  },
+  "Definition": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "schemaVersion"
+   ],
+   "properties": {
+    "schemaVersion": {
+     "const": 1
+    },
+    "inputs": {
+     "description": "What the user chooses. Empty for a list.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Input"
+     }
+    },
+    "steps": {
+     "description": "What the tool does. Steps without links between them run at the same time.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Step"
+     }
+    },
+    "limits": {
+     "description": "What every run is checked against.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Limit"
+     }
+    },
+    "privateRuns": {
+     "description": "Set to false if nobody may hide a run of this tool from others, such as when runs are checked against official limits.",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "retention": {
+     "description": "How long results are kept. Every tool needs it. Leave it out for a list.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Retention"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "page": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Page"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The page people see. Without it a standard page shows every input, a run button and the last result."
+    },
+    "list": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/List"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Required for a LIST and not allowed for a TOOL."
+    }
+   }
+  },
+  "Input": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "type"
+   ],
+   "properties": {
+    "name": {
+     "description": "How steps refer to it.",
+     "type": "string",
+     "pattern": "^[A-Za-z]\\w{0,39}$"
+    },
+    "label": {
+     "description": "What the user sees.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "help": {
+     "description": "A short hint under the field.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "type": {
+     "description": "TABLE has a row for each value chosen in its parent input.",
+     "enum": [
+      "TEXT",
+      "INTEGER",
+      "DECIMAL",
+      "DATE",
+      "BOOLEAN",
+      "TABLE"
+     ]
+    },
+    "required": {
+     "description": "False if left out.",
+     "type": "boolean"
+    },
+    "multiple": {
+     "description": "True to let the user give several values.",
+     "type": "boolean"
+    },
+    "defaultValue": {
+     "description": "Starting value as text, such as 45, 2026-01-31 or true. Commas separate several values.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "initial": {
+     "description": "Which values of the list are chosen at first, if there is no defaultValue.",
+     "enum": [
+      "FIRST",
+      "LATEST",
+      "ALL",
+      null
+     ]
+    },
+    "min": {
+     "description": "Smallest number.",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "max": {
+     "description": "Largest number.",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "list": {
+     "description": "Name of the shared list that values must come from.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "parent": {
+     "description": "For an input with a list: another input whose choices narrow this one by group. For a TABLE: the input with several values that supplies its rows.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "columns": {
+     "description": "Only for a TABLE.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/TableColumn"
+     }
+    }
+   }
+  },
+  "TableColumn": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "type"
+   ],
+   "properties": {
+    "name": {
+     "description": "Not 'key', which holds the value from the parent input.",
+     "type": "string",
+     "pattern": "^[A-Za-z]\\w{0,39}$"
+    },
+    "label": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "type": {
+     "enum": [
+      "TEXT",
+      "INTEGER",
+      "DECIMAL",
+      "DATE",
+      "BOOLEAN"
+     ]
+    },
+    "defaultValue": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "min": {
+     "description": "Smallest number.",
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "max": {
+     "description": "Largest number.",
+     "type": [
+      "number",
+      "null"
+     ]
+    }
+   }
+  },
+  "Step": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "type",
+    "code"
+   ],
+   "properties": {
+    "id": {
+     "description": "How other steps and widgets refer to it.",
+     "type": "string",
+     "pattern": "^[A-Za-z]\\w{0,39}$"
+    },
+    "name": {
+     "description": "Optional title.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "type": {
+     "description": "What kind of step.",
+     "enum": [
+      "SQL",
+      "DAX",
+      "STORAGE",
+      "SCRIPT",
+      "LIST",
+      "DOCUMENT"
+     ]
+    },
+    "connection": {
+     "description": "Name of a data source. Required for SQL, DAX and STORAGE.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "code": {
+     "description": "Query template, storage path, Groovy script, name of a shared list, or file name of a document. A string, or a list of lines.",
+     "type": [
+      "string",
+      "array"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "format": {
+     "description": "Only for STORAGE.",
+     "enum": [
+      "CSV",
+      "PARQUET",
+      "JSON",
+      null
+     ]
+    },
+    "dependsOn": {
+     "description": "Ids of the steps whose results this one reads.",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "template": {
+     "description": "Only for DOCUMENT. The Word or Excel file, which an import fills in from the item's files.",
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      }
+     }
+    },
+    "layout": {
+     "description": "Only for DOCUMENT, in place of a template. Makes a PDF.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PdfLayout"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "Retention": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "days"
+   ],
+   "properties": {
+    "days": {
+     "description": "Days after the end of a run. Results of tests are deleted after 90 days at the latest.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 36525
+    },
+    "locked": {
+     "description": "True if nobody may change or delete the results of runs in production before then. This cannot be undone for a run, so set it only if the person asked for it.",
+     "type": "boolean"
+    }
+   }
+  },
+  "Limit": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "step",
+    "calculation",
+    "column",
+    "rule",
+    "limit"
+   ],
+   "properties": {
+    "name": {
+     "description": "Unique in the tool. People see it.",
+     "type": "string",
+     "maxLength": 100
+    },
+    "step": {
+     "description": "Id of the step whose result is checked.",
+     "type": "string"
+    },
+    "by": {
+     "description": "Column whose values are each checked by themselves. Leave out to check the whole result.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "calculation": {
+     "enum": [
+      "SUM",
+      "AVERAGE",
+      "MIN",
+      "MAX",
+      "COUNT",
+      "DISTINCT"
+     ]
+    },
+    "column": {
+     "type": "string"
+    },
+    "rule": {
+     "enum": [
+      "AT_MOST",
+      "AT_LEAST"
+     ]
+    },
+    "limit": {
+     "type": "number"
+    },
+    "warning": {
+     "description": "From here on a value is close to the limit.",
+     "type": [
+      "number",
+      "null"
+     ]
+    }
+   }
+  },
+  "List": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "description": "Typed-in values. Leave out if the values come from the last step.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ListItem"
+     }
+    },
+    "valueColumn": {
+     "description": "Column of the last step that holds the values.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "labelColumn": {
+     "description": "Column that holds what people see.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "groupColumn": {
+     "description": "Column that groups the values, for an input with a parent.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "refreshHours": {
+     "description": "Load the values again after this many hours, from 1 to 8784. Leave it out to load them only when the list changes.",
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   }
+  },
+  "ListItem": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "value"
+   ],
+   "properties": {
+    "value": {
+     "description": "What steps receive.",
+     "type": "string"
+    },
+    "label": {
+     "description": "What people see.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "group": {
+     "description": "Value of the parent list that this belongs to.",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "Page": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "widgets"
+   ],
+   "properties": {
+    "widgets": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Widget"
+     }
+    }
+   }
+  },
+  "Widget": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "type",
+    "x",
+    "y",
+    "w",
+    "h"
+   ],
+   "properties": {
+    "id": {
+     "description": "Unique on the page.",
+     "type": "string"
+    },
+    "type": {
+     "description": "INPUT is a form field, FIGURE one large number, DOWNLOAD a button for the document of a DOCUMENT step, RESET a button that puts every field back to how it started.",
+     "enum": [
+      "INPUT",
+      "RUN",
+      "TEXT",
+      "PANEL",
+      "TABS",
+      "GRID",
+      "CHART",
+      "FIGURE",
+      "DOWNLOAD",
+      "RESET",
+      "LIMITS"
+     ]
+    },
+    "parent": {
+     "description": "Id of the PANEL or TABS that this is inside.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tab": {
+     "description": "Which tab of the parent, from 0.",
+     "type": "integer",
+     "minimum": 0
+    },
+    "x": {
+     "description": "Column, from 0.",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 11
+    },
+    "y": {
+     "description": "Row, from 0. A row is 40 pixels high.",
+     "type": "integer",
+     "minimum": 0
+    },
+    "w": {
+     "description": "Width in columns. x + w is at most 12.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12
+    },
+    "h": {
+     "description": "Height in rows.",
+     "type": "integer",
+     "minimum": 1
+    },
+    "title": {
+     "description": "Heading, or the text of a RUN button.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "input": {
+     "description": "For INPUT: name of the input.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "step": {
+     "description": "For GRID, CHART and FIGURE: id of the step to show.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "options": {
+     "$ref": "#/$defs/WidgetOptions"
+    }
+   }
+  },
+  "WidgetOptions": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "text": {
+     "description": "TEXT: what it says. A string, or a list of lines.",
+     "type": [
+      "string",
+      "array"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "heading": {
+     "description": "TEXT: show it as a heading.",
+     "type": "boolean"
+    },
+    "folds": {
+     "description": "PANEL: people can fold it away. It needs a title.",
+     "type": "boolean"
+    },
+    "closed": {
+     "description": "PANEL with folds: folded away at the start.",
+     "type": "boolean"
+    },
+    "tabs": {
+     "description": "TABS: names of the tabs.",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "display": {
+     "description": "INPUT: how it looks. slider: a number with min and max. stepper: a number with - and +. checkbox or switch: a BOOLEAN. dropdown, buttons or segments: an input with a list. buttons shows radio buttons, or checkboxes if it is multiple. segments shows a row of buttons. area: a large TEXT box, with one value on each line if it is multiple.",
+     "enum": [
+      "slider",
+      "stepper",
+      "checkbox",
+      "switch",
+      "dropdown",
+      "buttons",
+      "segments",
+      "area"
+     ]
+    },
+    "kind": {
+     "description": "CHART: type of chart. heatmap and pivot are tables with x down the side and split across the top. waterfall adds up the changes in y. treemap shows shares, grouped by split.",
+     "enum": [
+      "bar",
+      "line",
+      "area",
+      "pie",
+      "scatter",
+      "waterfall",
+      "treemap",
+      "heatmap",
+      "pivot"
+     ]
+    },
+    "x": {
+     "description": "CHART: column along the axis, or for the slices of a pie.",
+     "type": "string"
+    },
+    "y": {
+     "description": "CHART: columns with the values. Only the first is used with split.",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "split": {
+     "description": "CHART: column that gives each value its own colour.",
+     "type": "string"
+    },
+    "calculation": {
+     "description": "CHART and FIGURE: how rows are combined. SUM if left out.",
+     "enum": [
+      "SUM",
+      "AVERAGE",
+      "MIN",
+      "MAX",
+      "COUNT",
+      "DISTINCT"
+     ]
+    },
+    "stacked": {
+     "description": "CHART: stack the values.",
+     "type": "boolean"
+    },
+    "horizontal": {
+     "description": "CHART: horizontal bars.",
+     "type": "boolean"
+    },
+    "order": {
+     "description": "CHART: by the axis, or largest first.",
+     "enum": [
+      "x",
+      "largest"
+     ]
+    },
+    "column": {
+     "description": "FIGURE: column to calculate.",
+     "type": "string"
+    },
+    "decimals": {
+     "description": "FIGURE: decimal places.",
+     "type": "integer"
+    },
+    "low": {
+     "description": "FIGURE with high: where the bar starts. 0 if left out.",
+     "type": "number"
+    },
+    "high": {
+     "description": "FIGURE: shows the number as a bar up to this limit.",
+     "type": "number"
+    },
+    "alert": {
+     "description": "FIGURE with high: the bar warns from this value.",
+     "type": "number"
+    },
+    "look": {
+     "description": "TEXT: a coloured box, or a dividing line without text.",
+     "enum": [
+      "note",
+      "warning",
+      "line"
+     ]
+    },
+    "prefix": {
+     "description": "FIGURE: text before the number.",
+     "type": "string"
+    },
+    "suffix": {
+     "description": "FIGURE: text after the number.",
+     "type": "string"
+    },
+    "click": {
+     "description": "CHART and GRID: a click filters the other results that have the same column, or fills in an input.",
+     "enum": [
+      "filter",
+      "input"
+     ]
+    },
+    "clickColumn": {
+     "description": "GRID: the column that can be clicked.",
+     "type": "string"
+    },
+    "clickInput": {
+     "description": "Input to fill in when click is input.",
+     "type": "string"
+    },
+    "clickRun": {
+     "description": "Run again after filling in the input.",
+     "type": "boolean"
+    }
+   }
+  },
+  "Content": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "title"
+   ],
+   "properties": {
+    "title": {
+     "type": "string",
+     "maxLength": 100
+    },
+    "description": {
+     "description": "Shown in search results.",
+     "type": "string",
+     "maxLength": 500
+    },
+    "keywords": {
+     "description": "Other words to find it by.",
+     "type": "string",
+     "maxLength": 500
+    },
+    "body": {
+     "description": "GUIDE and ARTICLE: HTML that starts with a tag. A string, or a list of lines.",
+     "type": [
+      "string",
+      "array"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "url": {
+     "description": "LINK: a full web address.",
+     "type": "string"
+    },
+    "tour": {
+     "$ref": "#/$defs/Tour"
+    },
+    "questions": {
+     "$ref": "#/$defs/Questions"
+    }
+   }
+  },
+  "Tour": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "stops"
+   ],
+   "properties": {
+    "automatic": {
+     "description": "Start by itself the first time someone opens the page of the first stop.",
+     "type": "boolean"
+    },
+    "adminsOnly": {
+     "description": "Hide it from tool users.",
+     "type": "boolean"
+    },
+    "stops": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Stop"
+     }
+    }
+   }
+  },
+  "Stop": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "target",
+    "title",
+    "text"
+   ],
+   "properties": {
+    "page": {
+     "description": "Path of the page, such as /tools or /tools/ID.",
+     "type": "string"
+    },
+    "target": {
+     "description": "Tour id of the part of the page it points at, or empty. A widget on a tool's page is widget-ID.",
+     "type": "string"
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 100
+    },
+    "text": {
+     "description": "HTML that starts with a tag. A string, or a list of lines.",
+     "type": [
+      "string",
+      "array"
+     ],
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "Questions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "steps"
+   ],
+   "properties": {
+    "steps": {
+     "description": "The first one is where the guide starts, and must be a QUESTION.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/QuestionStep"
+     }
+    }
+   }
+  },
+  "QuestionStep": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "type",
+    "title"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[A-Za-z][\\w-]{0,39}$"
+    },
+    "type": {
+     "description": "A RESULT ends the guide.",
+     "enum": [
+      "QUESTION",
+      "RESULT"
+     ]
+    },
+    "title": {
+     "description": "The question, or a short form of the result.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "text": {
+     "description": "More about it, as HTML that starts with a tag. A string, or a list of lines.",
+     "type": [
+      "string",
+      "array"
+     ],
+     "items": {
+      "type": "string"
+     }
+    },
+    "several": {
+     "description": "True if more than one answer can be chosen.",
+     "type": "boolean"
+    },
+    "answers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Answer"
+     }
+    },
+    "rules": {
+     "description": "Checked in order before the chosen answer. The first that fits decides what comes next.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Rule"
+     }
+    },
+    "next": {
+     "description": "Where to go if no rule fits and the answer does not say. Required if several is true.",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "Answer": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "label"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[A-Za-z][\\w-]{0,39}$"
+    },
+    "label": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "next": {
+     "description": "Id of the step this answer leads to. Not used if several is true.",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "Rule": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "when",
+    "next"
+   ],
+   "properties": {
+    "when": {
+     "description": "All of these must be true.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Condition"
+     }
+    },
+    "next": {
+     "description": "Id of the step this leads to.",
+     "type": "string"
+    }
+   }
+  },
+  "Condition": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "question",
+    "answers"
+   ],
+   "properties": {
+    "question": {
+     "description": "Id of this or an earlier question.",
+     "type": "string"
+    },
+    "answers": {
+     "description": "Ids of its answers.",
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1
+    },
+    "match": {
+     "description": "ANY if left out: at least one of the answers was chosen. ALL: every one was. NONE: none was, or the question was not asked.",
+     "enum": [
+      "ANY",
+      "ALL",
+      "NONE"
+     ]
+    }
+   }
+  },
+  "PdfLayout": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "blocks"
+   ],
+   "properties": {
+    "paper": {
+     "enum": [
+      "A4",
+      "LETTER"
+     ]
+    },
+    "landscape": {
+     "type": "boolean"
+    },
+    "header": {
+     "description": "Small text at the top of every page. Can hold tags.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "footer": {
+     "description": "Small text at the bottom of every page, beside the page number.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "blocks": {
+     "description": "The parts, from top to bottom.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 200,
+     "items": {
+      "$ref": "#/$defs/PdfBlock"
+     }
+    }
+   }
+  },
+  "PdfBlock": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "type": {
+     "enum": [
+      "HEADING",
+      "SUBHEADING",
+      "TEXT",
+      "FIGURES",
+      "TABLE",
+      "CHART",
+      "PAGE_BREAK"
+     ]
+    },
+    "text": {
+     "description": "The text, or the title of a TABLE or CHART. Can hold tags.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "step": {
+     "description": "For TABLE and CHART: a step in dependsOn.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "columns": {
+     "description": "For TABLE. Leave out to show every column.",
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "label": {
+        "description": "Heading of the column.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "format": {
+        "description": "Such as #,##0.00 or d MMM yyyy.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "total": {
+        "description": "Adds the column up in a last row.",
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "figures": {
+     "description": "For FIGURES.",
+     "type": [
+      "array",
+      "null"
+     ],
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "label",
+       "text"
+      ],
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "text": {
+        "description": "Such as {{ totals.exposure | sum | format: '#,##0' }}.",
+        "type": "string"
+       }
+      }
+     }
+    },
+    "chart": {
+     "description": "For CHART.",
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "required": [
+      "x",
+      "y"
+     ],
+     "properties": {
+      "kind": {
+       "enum": [
+        "BAR",
+        "LINE"
+       ]
+      },
+      "x": {
+       "description": "The column along the axis.",
+       "type": "string"
+      },
+      "y": {
+       "description": "Columns with numbers.",
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 8,
+       "items": {
+        "type": "string"
+       }
+      },
+      "horizontal": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  }
+ }
+}

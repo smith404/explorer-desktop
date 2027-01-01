@@ -1,0 +1,16 @@
+<!-- Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ExplorerDesktop.Dax.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <ProjectReference Include="../src/DaxFunction.csproj" />
+    <None Include="../contract/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="contract" />
+  </ItemGroup>
+</Project>

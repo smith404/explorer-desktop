@@ -1,0 +1,13 @@
+{
+  "server": "asazure://uksouth.asazure.windows.net/risk",
+  "database": "Risk",
+  "query": "EVALUATE ROW(\"a\", @t__1, \"b\", @t__2, \"c\", @t__3, \"d\", @t__4, \"e\", @t__5, \"f\", @t__6)",
+  "parameters": [
+    {"name": "t__1", "type": "TEXT", "value": "Zürich \"Nord\""},
+    {"name": "t__2", "type": "DATE", "value": "2026-01-30"},
+    {"name": "t__3", "type": "INTEGER", "value": "-9007199254740993"},
+    {"name": "t__4", "type": "DECIMAL", "value": "0.125"},
+    {"name": "t__5", "type": "BOOLEAN", "value": "true"},
+    {"name": "t__6", "type": "TEXT", "value": null}
+  ]
+}

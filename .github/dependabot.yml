@@ -1,0 +1,11 @@
+# Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License.
+# Suggests newer versions of everything once a week, one request for each group.
+version: 2
+updates:
+  - { package-ecosystem: maven, directory: /, schedule: { interval: weekly }, groups: { java: { patterns: ['*'] } } }
+  - { package-ecosystem: npm, directory: /web, schedule: { interval: weekly }, groups: { web: { patterns: ['*'] } } }
+  - { package-ecosystem: nuget, directory: /dax-function, schedule: { interval: weekly }, groups: { dotnet: { patterns: ['*'] } } }
+  - { package-ecosystem: pip, directory: /local, schedule: { interval: weekly } }
+  - { package-ecosystem: docker, directories: [/api, /functions, /dax-function, /script-runner, /local], schedule: { interval: weekly }, groups: { images: { patterns: ['*'] } } }
+  - { package-ecosystem: docker-compose, directory: /, schedule: { interval: weekly }, groups: { compose: { patterns: ['*'] } } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly }, groups: { actions: { patterns: ['*'] } } }

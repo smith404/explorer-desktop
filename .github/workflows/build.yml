@@ -1,0 +1,119 @@
+# Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License.
+# Builds, tests and scans every change. Any failed test, Sonar issue, known vulnerability or secret stops it.
+# Every step runs a script of this repository, so the same can be done on any computer with Docker.
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: '0 5 * * 1' }] # New vulnerabilities also appear while nothing changes
+permissions: { contents: read }
+concurrency: { group: 'build-${{ github.ref }}', cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: .cache/home/.m2, key: "maven-${{ hashFiles('**/pom.xml') }}" }
+      - run: ./local/mvn.sh --batch-mode -T1C package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            */target/classes
+            */target/test-classes
+            */target/*.jar
+            api/target/agent
+            script-runner/target/lib
+            functions/target/azure-functions
+            coverage-report/target/site
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: ./local/npm.sh ci
+      - run: ./local/npm.sh run lint
+      - run: ./local/npm.sh test
+      - run: ./local/npm.sh run build
+      - run: ./local/npm.sh audit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: web, retention-days: 3, if-no-files-found: error, path: "web/dist\nweb/coverage" }
+
+  dax:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: ./local/dotnet.sh test
+      - run: ./local/dotnet.sh publish src --configuration Release --output bin/publish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: dax, retention-days: 3, if-no-files-found: error, include-hidden-files: true, path: dax-function/bin/publish }
+
+  definitions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Check the Azure resources
+        run: az bicep install --version v0.50.24 && az bicep build --file infra/main.bicep --stdout > /dev/null
+      - name: Check the workflows and the scripts in them
+        run: ./local/actions.sh
+
+  sonar:
+    needs: [java, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: .cache/home/.m2, key: "maven-${{ hashFiles('**/pom.xml') }}" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: java }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: web, path: web }
+      - name: Install what the web code refers to
+        run: ./local/npm.sh ci
+      - run: ./local/sonar.sh
+
+  application:
+    needs: [java, web, dax]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: .cache/home/.m2, key: "maven-${{ hashFiles('**/pom.xml') }}" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: java }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: web, path: web }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: dax, path: dax-function/bin/publish }
+      - name: Start the whole application
+        run: ./local/start.sh --built
+      - run: ./local/e2e.py
+      - run: ./local/browser.sh
+      - name: Show what the containers wrote
+        if: failure()
+        run: docker compose logs --tail 300
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures, retention-days: 7, include-hidden-files: true, path: .cache/browser }
+      - run: ./local/scan.sh code
+      - run: ./local/scan.sh images
+      - name: Keep exactly what was tested, for the deployment
+        run: ./infra/package.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: release, retention-days: 30, if-no-files-found: error, path: release }

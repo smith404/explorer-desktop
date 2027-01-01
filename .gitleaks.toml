@@ -1,0 +1,18 @@
+# Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Values that look like secrets and are published by Microsoft"
+regexTarget = "match"
+regexes = [
+  '''Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==''', # the key of the storage emulator
+  '''4633458b-17de-408a-b874-0445c86b69e6''', # the id of the role "Key Vault Secrets User"
+]
+
+[[allowlists]]
+description = "The first password of the SonarQube server that local/sonar.sh starts for one scan, and a variable with its token"
+condition = "AND"
+paths = ['''^local/sonar\.sh$''']
+regexTarget = "match"
+regexes = ['''-u (admin:admin|"\$TOKEN:")''', '''api/system/status''']

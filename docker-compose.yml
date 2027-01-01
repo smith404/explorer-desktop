@@ -1,0 +1,100 @@
+# Copyright (c) 2026 K2-Software GmbH. Licensed under the MIT License.
+# The whole application on one machine. Start it with ./local/start.sh
+name: explorer-desktop
+
+x-storage: &storage
+  AppStorage: ${STORAGE_CONNECTION:?run ./local/start.sh}
+x-database: &database
+  APP_DB_URL: jdbc:sqlserver://sql:1433;databaseName=explorer;encrypt=true;trustServerCertificate=true
+  APP_DB_USER: sa
+  APP_DB_PASSWORD: ${SQL_PASSWORD}
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
+    environment: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${SQL_PASSWORD}", MSSQL_PID: Developer }
+    ports: ["127.0.0.1:14330:1433"]
+    volumes: ["sql-data:/var/opt/mssql"]
+    # It answers before it has opened its databases.
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -b -Q \"IF EXISTS (SELECT 1 FROM sys.databases WHERE DATABASEPROPERTYEX(name, 'Collation') IS NULL) THROW 50000, 'Still opening databases', 1\""]
+      interval: 3s
+      retries: 40
+  sql-setup:
+    image: mcr.microsoft.com/mssql/server:2022-latest@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
+    depends_on: { sql: { condition: service_healthy } }
+    environment: { SQLCMDPASSWORD: "${SQL_PASSWORD}", READER_PASSWORD: "${READER_PASSWORD}" }
+    volumes: ["./local/setup.sql:/setup.sql:ro"]
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "sql", "-U", "sa", "-b", "-i", "/setup.sql"]
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck --location /data
+    volumes: ["storage-data:/data"]
+  api:
+    build: { context: ., dockerfile: api/Dockerfile }
+    # As in Azure, so that a tool that needs too much shows it here.
+    mem_limit: 4g
+    depends_on:
+      sql-setup: { condition: service_completed_successfully }
+      azurite: { condition: service_started }
+    environment: { <<: [*storage, *database], SPRING_PROFILES_ACTIVE: local, APP_LOCALSETUP: "true", RELEASE_SECOND_PERSON: "false" }
+    ports: ["127.0.0.1:8080:8080"]
+  api-ready:
+    # The API image has no shell, so another container checks its health.
+    image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+    depends_on: { api: { condition: service_started } }
+    command: ["-fsS", "--retry", "60", "--retry-delay", "1", "--retry-all-errors", "-o", "/dev/null", "http://api:8080/actuator/health"]
+  functions:
+    build: { context: functions }
+    depends_on: { api-ready: { condition: service_completed_successfully } }
+    environment:
+      <<: [*storage, *database]
+      AzureWebJobsStorage: ${STORAGE_CONNECTION}
+      FUNCTIONS_WORKER_RUNTIME: java
+      WEBSITE_HOSTNAME: localhost:8080
+      SCRIPT_RUNNER_URL: http://script-runner:8080
+      SOURCE_TRUST_SERVER_CERTIFICATE: "true"
+      # Data sources belong to the functions. "app_reference" is the application's own SQL Server, limited to one schema.
+      DATA_SOURCES: |
+        [{"name": "sales", "environments": ["SANDBOX"], "type": "SQLSERVER", "description": "Made-up trades and holdings",
+          "server": "sql,1433", "database": "sales_sandbox", "username": "tool_reader", "secret": "SRC_READER"},
+         {"name": "sales", "environments": ["LIVE"], "type": "SQLSERVER", "description": "Made-up trades and holdings",
+          "server": "sql,1433", "database": "sales_live", "username": "tool_reader", "secret": "SRC_READER"},
+         {"name": "app_reference", "environments": ["SANDBOX", "LIVE"], "type": "SQLSERVER", "description": "Reference data kept with the application, in the schema named reference",
+          "server": "sql,1433", "database": "explorer", "username": "tool_reader", "secret": "SRC_READER"},
+         {"name": "cube", "environments": ["SANDBOX", "LIVE"], "type": "ANALYSIS_SERVICES", "description": "Recorded exposure results",
+          "server": "asazure://uksouth.asazure.windows.net/local", "database": "Exposure"},
+         {"name": "files", "environments": ["SANDBOX", "LIVE"], "type": "STORAGE", "description": "Limits by year",
+          "server": "http://azurite:10000/devstoreaccount1", "database": "samples", "username": "devstoreaccount1", "secret": "SRC_SAMPLES"}]
+      DATA_SOURCES_SCHEDULE: "*/10 * * * * *"
+      # Here one person plays everyone.
+      QUERIES_PER_PERSON: "20"
+      SRC_READER: ${READER_PASSWORD}
+      SRC_SAMPLES: ${STORAGE_KEY}
+    networks: [default, scripts]
+  dax-function:
+    build: { context: dax-function }
+    depends_on: { api-ready: { condition: service_completed_successfully } }
+    environment:
+      <<: *storage
+      AzureWebJobsStorage: ${STORAGE_CONNECTION}
+      FUNCTIONS_WORKER_RUNTIME: dotnet-isolated
+      DAX_RECORDINGS: /recordings
+      DAX_RECORDING_DELAY_SECONDS: "2"
+    volumes: ["./local/recordings:/recordings:ro"]
+  script-runner:
+    build: { context: script-runner }
+    networks: [scripts]
+    read_only: true
+    tmpfs: ["/tmp:exec,size=2g,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 512
+
+networks:
+  # No route to the internet, the database or storage.
+  scripts: { internal: true }
+volumes:
+  sql-data:
+  storage-data:

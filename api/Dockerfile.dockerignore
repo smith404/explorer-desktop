@@ -1,0 +1,5 @@
+*
+!api/target/api.jar
+!api/target/agent/applicationinsights-agent.jar
+!web/dist/web/browser
+!web/dist/web/3rdpartylicenses.txt
